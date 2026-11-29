@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 
@@ -63,13 +62,13 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
   }
 
   // ─── 🛠 دالة الدخول السريع للمطور ───
-  void _devQuickLogin() {
+  /*void _devQuickLogin() {
     setState(() {
       _emailController.text = "test@test.com"; // 👈 حطي إيميلك المسجل هنا
       _passwordController.text = "12345678@"; // 👈 حطي باسووردك هنا
     });
     _handleSubmit(); // تنفيذ الدخول مباشرة
-  }
+  }*/
 
   void _showErrorDialog(String message) {
     showDialog(
@@ -230,7 +229,7 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
                             ),
                           ),
 
-                          /* ─── 🚀 زر المطور السحري ───*/
+                          /* ─── 🚀 زر المطور السحري ───
                           if (kDebugMode) ...[
                             const SizedBox(height: 12),
                             OutlinedButton.icon(
@@ -244,7 +243,7 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
                                 side: BorderSide(color: Colors.orange.shade300),
                               ),
                             ),
-                          ],
+                          ], */
                           const SizedBox(height: 16),
 
                           Row(
