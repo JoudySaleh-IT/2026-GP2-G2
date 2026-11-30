@@ -326,6 +326,7 @@ class MotivationService {
         'avatar': publicAvatar,
         'points': newPoints,
         'streak': newStreak,
+        'lastPracticeDay': todayKey,
         'ageGroup': ageGroup,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -500,6 +501,7 @@ class MotivationService {
         'avatar': publicAvatar,
         'points': newPoints,
         'streak': newStreak,
+        'lastPracticeDay': todayKey,
         'ageGroup': ageGroup,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -532,6 +534,106 @@ class MotivationService {
     await _notifyStreakAchievement(childId: childId, result: result);
 
     return result;
+  }
+
+  Map<String, dynamic> _getCompetitionProgressUpdates({
+    required Map<String, dynamic> childData,
+    required String letter,
+    required String level,
+    required String exerciseType,
+    required int correctCount,
+    required int averageScore,
+    required bool won,
+  }) {
+    // Competition outcome and exercise passing criteria.
+    if (!won || childData['placementDone'] != true) {
+      return {};
+    }
+
+    // Both exercise types require at least 6 correct answers.
+    if (correctCount < 6) {
+      return {};
+    }
+
+    // Speaking additionally requires an average score of at least 80%.
+    if (exerciseType == 'speaking' && averageScore < 80) {
+      return {};
+    }
+
+    const levels = ['beginner', 'intermediate', 'advanced'];
+
+    final scores = childData['letterScores'];
+
+    if (scores is! Map) return {};
+
+    final placementScore = scores[letter];
+
+    if (placementScore is! num || placementScore >= 80) {
+      return {};
+    }
+
+    final int startIndex = placementScore < 50 ? 0 : 1;
+    final int selectedIndex = levels.indexOf(level);
+
+    if (selectedIndex < startIndex) {
+      return {};
+    }
+
+    final progress = childData['exerciseProgress'];
+
+    final letterProgress = progress is Map ? progress[letter] : null;
+
+    Map getLevelProgress(String levelKey) {
+      final value = letterProgress is Map ? letterProgress[levelKey] : null;
+
+      return value is Map ? value : {};
+    }
+
+    // Prevent skipping required difficulty levels.
+    for (int i = startIndex; i < selectedIndex; i++) {
+      final previous = getLevelProgress(levels[i]);
+
+      if (previous['listeningPassed'] != true ||
+          previous['pronunciationPassed'] != true) {
+        return {};
+      }
+    }
+
+    final current = getLevelProgress(level);
+
+    final String path = 'exerciseProgress.$letter.$level';
+
+    if (exerciseType == 'listening') {
+      // Already completed: preserve existing progress.
+      if (current['listeningPassed'] == true) {
+        return {};
+      }
+
+      return {
+        '$path.listeningScore': correctCount,
+        '$path.listeningPassed': true,
+      };
+    }
+
+    if (exerciseType == 'speaking') {
+      // Listening must be completed first.
+      if (current['listeningPassed'] != true) {
+        return {};
+      }
+
+      // Already completed: preserve existing progress.
+      if (current['pronunciationPassed'] == true) {
+        return {};
+      }
+
+      return {
+        '$path.pronunciationScore': averageScore,
+        '$path.pronunciationCorrectCount': correctCount,
+        '$path.pronunciationPassed': true,
+      };
+    }
+
+    return {};
   }
 
   Future<MotivationAwardResult> recordPracticeTogetherCompletion({
@@ -653,6 +755,12 @@ class MotivationService {
         throw Exception('INVALID_CORRECT_COUNT');
       }
 
+      final int averageScore =
+          (sessionData[isSender ? 'senderAverageScore' : 'receiverAverageScore']
+                  as num?)
+              ?.toInt() ??
+          0;
+
       final String letter =
           sessionData[isSender ? 'senderLetter' : 'receiverLetter']
               ?.toString() ??
@@ -712,6 +820,16 @@ class MotivationService {
         throw Exception('PUBLIC_NAME_NOT_FOUND');
       }
 
+      final progressUpdates = _getCompetitionProgressUpdates(
+        childData: childData,
+        letter: letter,
+        level: level,
+        exerciseType: exerciseType,
+        correctCount: correctCount,
+        averageScore: averageScore,
+        won: won,
+      );
+
       // -------------------------------------------------------
       // WRITES
       // -------------------------------------------------------
@@ -723,6 +841,8 @@ class MotivationService {
         'ageGroup': ageGroup,
         'lastPracticeDay': todayKey,
         'lastPracticeAt': FieldValue.serverTimestamp(),
+
+        ...progressUpdates,
       });
 
       transaction.set(leaderboardRef, {
@@ -730,6 +850,7 @@ class MotivationService {
         'avatar': publicAvatar,
         'points': newPoints,
         'streak': newStreak,
+        'lastPracticeDay': todayKey,
         'ageGroup': ageGroup,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));

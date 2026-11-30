@@ -8,6 +8,7 @@ import '../utils/arabic_numbers.dart';
 import '../widgets/child_bottom_nav.dart';
 import '../widgets/child_store_avatar.dart';
 import '../services/friend_service.dart';
+import '../services/motivation_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Filter
@@ -204,7 +205,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       name: rawName.isNotEmpty ? rawName : 'بطل فصيح',
       avatar: (data['avatar'] ?? '🌟').toString(),
       points: (data['points'] as num?)?.toInt() ?? 0,
-      streak: (data['streak'] as num?)?.toInt() ?? 0,
+      streak: MotivationService().getActiveStreak(
+        storedStreak: (data['streak'] as num?)?.toInt() ?? 0,
+        lastPracticeDay: data['lastPracticeDay'],
+      ),
       ageGroup: (data['ageGroup'] ?? '').toString(),
       isCurrent: document.id == widget.childId,
       isSibling: false,

@@ -150,6 +150,7 @@ class LeaderboardService {
       'avatar': avatar,
       'points': points,
       'streak': streak,
+      'lastPracticeDay': childData['lastPracticeDay'],
       'ageGroup': ageGroup,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));

@@ -32,19 +32,15 @@ class _ChildEnterCodeScreenState extends State<ChildEnterCodeScreen> {
 
       if (user == null) {
         final credential = await FirebaseAuth.instance.signInAnonymously();
-
         user = credential.user;
       }
-
       if (user == null || !user.isAnonymous) {
         _showError('تعذر تسجيل دخول جهاز الطفل.');
         return;
       }
 
       final FirebaseFirestore db = FirebaseFirestore.instance;
-
       final codeRef = db.collection('pairing_codes').doc(enteredCode);
-
       final deviceLinkRef = db.collection('child_device_links').doc(user.uid);
 
       // ─── 2. Validate code + securely bind device to child ───
@@ -53,7 +49,6 @@ class _ChildEnterCodeScreenState extends State<ChildEnterCodeScreen> {
       ) async {
         // ALL READS FIRST
         final codeSnapshot = await transaction.get(codeRef);
-
         final deviceLinkSnapshot = await transaction.get(deviceLinkRef);
 
         if (!codeSnapshot.exists) {
@@ -61,7 +56,6 @@ class _ChildEnterCodeScreenState extends State<ChildEnterCodeScreen> {
         }
 
         final data = codeSnapshot.data()!;
-
         final Timestamp? expiresAt = data['expiresAt'] as Timestamp?;
 
         if (expiresAt == null || expiresAt.toDate().isBefore(DateTime.now())) {
@@ -73,9 +67,7 @@ class _ChildEnterCodeScreenState extends State<ChildEnterCodeScreen> {
         }
 
         final String childId = data['childId'] as String;
-
         final String parentId = data['parentId'] as String;
-
         final String childName = data['childName'] as String? ?? 'بطلنا';
 
         // ALL WRITES AFTER READS
@@ -107,9 +99,7 @@ class _ChildEnterCodeScreenState extends State<ChildEnterCodeScreen> {
       final prefs = await SharedPreferences.getInstance();
 
       await prefs.setString('saved_childId', childId);
-
       await prefs.setString('saved_parentId', parentId);
-
       await prefs.setBool('isChildLoggedIn', true);
 
       if (!mounted) return;
@@ -142,9 +132,9 @@ class _ChildEnterCodeScreenState extends State<ChildEnterCodeScreen> {
     }
   }
 
- void _showError(String message) {
-  NotificationService.showErrorSnackBar(message);
-}
+  void _showError(String message) {
+    NotificationService.showErrorSnackBar(message);
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // BUILD
