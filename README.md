@@ -80,7 +80,7 @@ A dedicated test account has been created for the evaluation committee to explor
 4. Press the login button to access the parent dashboard.
 5. Select an existing child profile or create a new one to test the application's features.
 
-**Note:** Evaluators can also create a new parent account directly through the application to test the registration process.###
+**Note:** Evaluators can also create a new parent account directly through the application to test the registration process.
 
 ### 4.2 Child Access on the Same Device
 
