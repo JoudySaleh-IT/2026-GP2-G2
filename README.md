@@ -189,7 +189,7 @@ The project must retain its required Firebase configuration and configured backe
 
 ## 8. GitHub Repository
 
-- Repository: https://github.com/JoudySaleh-IT/2026-GP1-G2
+- Repository: https://github.com/JoudySaleh-IT/2026-GP2-G2
 - If the repository is private, the evaluation committee must be granted access before attempting to open or clone it.
 
 ## 9. Troubleshooting
