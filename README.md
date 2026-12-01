@@ -155,6 +155,7 @@ Faseh relies on the following cloud-based services:
 **No additional server installation or manual configuration is required by the evaluators when using the provided APK.**
 
 An active internet connection is required for the application to function properly.
+> **Note:** Due to the large size of the fine-tuned Wav2Vec2 model files, they are not included in the GitHub repository. Instead, the model is deployed and hosted on Google Cloud together with the FastAPI backend. The model is used by the application through the backend API.
 
 ## 7. Running the Source Code (Optional)
 
