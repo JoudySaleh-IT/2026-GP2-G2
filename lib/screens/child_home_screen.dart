@@ -13,6 +13,7 @@ import 'notifications_screen.dart';
 import 'reward_store_screen.dart';
 import '../widgets/child_store_avatar.dart';
 import '../services/motivation_service.dart';
+import '../services/leaderboard_service.dart';
 
 // ─── Mock Data ───────────────────────────────────────────────────────────────
 const _mockChild = (
@@ -1700,9 +1701,23 @@ class _CommunityRankStatCard extends StatelessWidget {
   int? _calculateRank(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> documents,
   ) {
-    final players = List<QueryDocumentSnapshot<Map<String, dynamic>>>.from(
-      documents,
-    );
+    final rankingTime = DateTime.now();
+
+    final players = documents.where((document) {
+      return LeaderboardService.isEligibleForRanking(
+        document.data(),
+        now: rankingTime,
+      );
+    }).toList();
+
+    final motivationService = MotivationService();
+
+    int activeStreak(Map<String, dynamic> data) {
+      return motivationService.getActiveStreak(
+        storedStreak: (data['streak'] as num?)?.toInt() ?? 0,
+        lastPracticeDay: data['lastPracticeDay'],
+      );
+    }
 
     players.sort((a, b) {
       final aData = a.data();
@@ -1712,17 +1727,13 @@ class _CommunityRankStatCard extends StatelessWidget {
 
       final int bPoints = (bData['points'] as num?)?.toInt() ?? 0;
 
-      final int pointsComparison = bPoints.compareTo(aPoints);
+      final pointsComparison = bPoints.compareTo(aPoints);
 
       if (pointsComparison != 0) {
         return pointsComparison;
       }
 
-      final int aStreak = (aData['streak'] as num?)?.toInt() ?? 0;
-
-      final int bStreak = (bData['streak'] as num?)?.toInt() ?? 0;
-
-      return bStreak.compareTo(aStreak);
+      return activeStreak(bData).compareTo(activeStreak(aData));
     });
 
     int previousPoints = -1;
@@ -1735,7 +1746,7 @@ class _CommunityRankStatCard extends StatelessWidget {
 
       final int points = (data['points'] as num?)?.toInt() ?? 0;
 
-      final int streak = (data['streak'] as num?)?.toInt() ?? 0;
+      final int streak = activeStreak(data);
 
       final bool newRank =
           i == 0 || points != previousPoints || streak != previousStreak;

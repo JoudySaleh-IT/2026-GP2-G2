@@ -78,6 +78,7 @@ class CertificateService {
   }
 
   Future<void> syncJourneyCompletion(String childId) async {
+    // Keep the existing social profile synchronization.
     try {
       await _firestore.collection('child_public_profiles').doc(childId).update({
         'journeyCompleted': true,
@@ -86,6 +87,30 @@ class CertificateService {
       debugPrint('Journey completion status synchronized');
     } catch (e) {
       debugPrint('Journey completion sync failed: $e');
+    }
+
+    // Synchronize the actual certificate completion date.
+    try {
+      final certificateSnapshot = await _firestore
+          .collection('children')
+          .doc(childId)
+          .collection('certificates')
+          .doc('completion')
+          .get(const GetOptions(source: Source.server));
+
+      final completionDate = certificateSnapshot.data()?['completionDate'];
+
+      if (completionDate is! Timestamp) {
+        return;
+      }
+
+      await _firestore.collection('leaderboard_profiles').doc(childId).update({
+        'journeyCompletedAt': completionDate,
+      });
+
+      debugPrint('Leaderboard graduation date synchronized');
+    } catch (e) {
+      debugPrint('Leaderboard graduation sync failed: $e');
     }
   }
 

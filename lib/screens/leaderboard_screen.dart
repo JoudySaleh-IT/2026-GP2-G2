@@ -435,8 +435,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           );
         }
 
-        final allPlayers = leaderboardSnapshot.data!.docs
-            .map(_playerFromDocument)
+        final documents = leaderboardSnapshot.data!.docs;
+
+        final allPlayers = documents.map(_playerFromDocument).toList();
+
+        final rankingTime = DateTime.now();
+
+        final eligibleIds = documents
+            .where(
+              (document) => LeaderboardService.isEligibleForRanking(
+                document.data(),
+                now: rankingTime,
+              ),
+            )
+            .map((document) => document.id)
+            .toSet();
+
+        final eligiblePlayers = allPlayers
+            .where((player) => eligibleIds.contains(player.childId))
             .toList();
 
         final currentMatches = allPlayers.where(
@@ -541,7 +557,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 }
 
                 if (_selectedFilter == _LeaderboardFilter.community) {
-                  final communityPlayers = allPlayers
+                  final communityPlayers = eligiblePlayers
                       .where(
                         (player) => player.ageGroup == currentPlayer.ageGroup,
                       )
@@ -552,10 +568,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       )
                       .toList();
 
-                  return _buildRankedLeaderboard(communityPlayers);
+                  return _buildRankedLeaderboard(
+                    communityPlayers,
+                    viewer: currentPlayer,
+                  );
                 }
 
-                final friendsPlayers = allPlayers
+                final friendsPlayers = eligiblePlayers
                     .where((player) => friendIds.contains(player.childId))
                     .map(
                       (player) => player.copyWithSibling(
@@ -564,7 +583,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     )
                     .toList();
 
-                return _buildRankedLeaderboard(friendsPlayers);
+                return _buildRankedLeaderboard(
+                  friendsPlayers,
+                  viewer: currentPlayer,
+                );
               },
             );
           },
@@ -573,18 +595,35 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     );
   }
 
-  Widget _buildRankedLeaderboard(List<_Player> candidates) {
+  Widget _buildRankedLeaderboard(
+    List<_Player> candidates, {
+    required _Player viewer,
+  }) {
     final rankedPlayers = _rankPlayers(candidates);
 
     final currentPlayers = rankedPlayers.where((player) => player.isCurrent);
 
     if (currentPlayers.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(30),
-        child: Text(
-          'تعذر العثور على ترتيبك',
-          style: TextStyle(fontFamily: 'Tajawal', color: Color(0xFF777777)),
-        ),
+      return Column(
+        children: [
+          _buildGraduatedCard(viewer.points),
+
+          const SizedBox(height: 18),
+
+          if (rankedPlayers.isNotEmpty)
+            _buildTopPlayersCard(rankedPlayers)
+          else
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'لا يوجد متنافسون حاليًا',
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  color: Color(0xFF777777),
+                ),
+              ),
+            ),
+        ],
       );
     }
 
@@ -630,6 +669,83 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
         _buildTopPlayersCard(rankedPlayers),
       ],
+    );
+  }
+
+  Widget _buildGraduatedCard(int points) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4EBFC),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: _purple.withOpacity(0.14), width: 1.5),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.school_rounded, color: _purple, size: 42),
+
+          const SizedBox(height: 10),
+
+          const Text(
+            'أحسنت يا بطل فصيح!',
+            style: TextStyle(
+              fontFamily: 'Tajawal',
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: _purple,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          const Text(
+            'لقد أكملت رحلتك في فصيح بنجاح! '
+            'تابع أصدقاءك وشجّعهم في رحلتهم.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Tajawal',
+              fontSize: 12,
+              height: 1.6,
+              color: Color(0xFF777777),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          const Divider(),
+
+          const Text(
+            'مجموع نقاطك',
+            style: TextStyle(
+              fontFamily: 'Tajawal',
+              fontSize: 11,
+              color: Color(0xFF777777),
+            ),
+          ),
+
+          const SizedBox(height: 5),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.star_rounded, color: _gold, size: 23),
+
+              const SizedBox(width: 5),
+
+              Text(
+                toArabicDigits(points),
+                style: const TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: _purple,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

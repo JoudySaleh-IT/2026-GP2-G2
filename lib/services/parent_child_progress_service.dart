@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'motivation_service.dart';
 
 enum ParentLetterState { mastered, inProgress, notStarted }
 
@@ -77,8 +78,10 @@ class ParentChildProgressService {
   ParentChildProgressSummary buildSummary(Map<String, dynamic> childData) {
     final bool placementDone = childData['placementDone'] == true;
 
-    final int streak = (childData['streak'] as num?)?.toInt() ?? 0;
-
+    final int streak = MotivationService().getActiveStreak(
+      storedStreak: (childData['streak'] as num?)?.toInt() ?? 0,
+      lastPracticeDay: childData['lastPracticeDay'],
+    );
     // Lifetime achievement points.
     // Do NOT use availablePoints here.
     final int lifetimePoints = (childData['points'] as num?)?.toInt() ?? 0;

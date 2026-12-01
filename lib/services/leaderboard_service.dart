@@ -81,6 +81,42 @@ class LeaderboardService {
   }
 
   // ---------------------------------------------------------------------------
+  // Weekly leaderboard eligibility.
+  // The leaderboard refreshes every Sunday at midnight, Saudi time.
+  // ---------------------------------------------------------------------------
+
+  static bool isEligibleForRanking(Map<String, dynamic> data, {DateTime? now}) {
+    final completedAt = data['journeyCompletedAt'];
+
+    // Children who have not graduated remain eligible.
+    if (completedAt is! Timestamp) {
+      return true;
+    }
+
+    // Convert the current time to the Saudi calendar.
+    final saudiNow = (now ?? DateTime.now()).toUtc().add(
+      const Duration(hours: 3),
+    );
+
+    final saudiMidnight = DateTime.utc(
+      saudiNow.year,
+      saudiNow.month,
+      saudiNow.day,
+    );
+
+    // Sunday = 0 days since the beginning of the week.
+    final int daysSinceSunday = saudiNow.weekday % 7;
+
+    // Convert Sunday midnight in Saudi Arabia back to UTC.
+    final weekStartUtc = saudiMidnight.subtract(
+      Duration(days: daysSinceSunday, hours: 3),
+    );
+
+    // Graduates remain eligible until the following Sunday.
+    return !completedAt.toDate().toUtc().isBefore(weekStartUtc);
+  }
+
+  // ---------------------------------------------------------------------------
   // Ensure current child has a leaderboard-safe profile
   // ---------------------------------------------------------------------------
 
@@ -103,10 +139,21 @@ class LeaderboardService {
 
     final leaderboardRef = _db.collection('leaderboard_profiles').doc(childId);
 
-    final results = await Future.wait([childRef.get(), publicProfileRef.get()]);
+    final certificateRef = childRef
+        .collection('certificates')
+        .doc('completion');
+
+    final results = await Future.wait([
+      childRef.get(),
+      publicProfileRef.get(),
+      certificateRef.get(),
+    ]);
 
     final childSnapshot = results[0];
     final publicSnapshot = results[1];
+    final certificateSnapshot = results[2];
+
+    final completionDate = certificateSnapshot.data()?['completionDate'];
 
     if (!childSnapshot.exists || childSnapshot.data() == null) {
       throw Exception('CHILD_NOT_FOUND');
@@ -153,6 +200,8 @@ class LeaderboardService {
       'lastPracticeDay': childData['lastPracticeDay'],
       'ageGroup': ageGroup,
       'updatedAt': FieldValue.serverTimestamp(),
+
+      if (completionDate is Timestamp) 'journeyCompletedAt': completionDate,
     }, SetOptions(merge: true));
 
     await batch.commit();
